@@ -11,6 +11,7 @@ import type { TalentPurchase } from '../game/talent-purchases';
 import { operatorEN, talentEN, upgradeEN, upgradeValueEN } from '../game/operator-en';
 import { translate, useLocale } from '../i18n';
 import { weaponIconDataUrl } from '../game/gear-icons';
+import { signatureModForWeapon, WEAPON_SIGNATURES } from '../game/weapon-signatures';
 import LobbyDialog from './LobbyDialog';
 import { PlushAvatar } from './plush-avatars';
 import TalentPatch, { talentPatch } from './TalentPatch';
@@ -157,6 +158,13 @@ export default function Talents({ save, initialCharacter, onAction, onClose }: {
           {WEAPON_MASTERY_RANKS.slice(1).map((bonus,i)=><p key={i} data-earned={rank>i}>
             <b>{rank>i?'✓ ':''}Lv.{i+1}</b> {l('装填','Reload')} −{Math.round(bonus.reload*100)}% {bonus.spread>0 && <>{l('散布','Spread')} −{Math.round(bonus.spread*100)}%</>}
           </p>)}
+          {(() => {
+            const sig = signatureModForWeapon(gun);
+            const spec = sig ? WEAPON_SIGNATURES[sig] : undefined;
+            return spec ? <p style={{ color: '#9c5a10', fontWeight: 700, borderTop: '1px dashed #d6b685', paddingTop: 6, marginTop: 4 }}>
+              <b>★ {spec.label}</b> · {spec.desc}
+            </p> : null;
+          })()}
         </section>
         <button type="button" className="lobby-button lobby-primary loom-buy" disabled={!next || save.stash<next.price}
           data-mastery-id={gun} onClick={()=>onAction({type:'weaponMastery',id:gun})}>

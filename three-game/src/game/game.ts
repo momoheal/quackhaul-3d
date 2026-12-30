@@ -39,7 +39,7 @@ import {
   ARMORS, LASER_WEAPONS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
   BOSS_CRIT_CAP, BOSS_STATUS_MULT, BURN_COLOR, LOOT_DAMAGE_CAP, RAD_COLOR, RAD_SHOT_MULT, WEAPON_HIT_EFFECTS,
   NO_UPGRADES, breakRushBonus, fieldAidHealth, insuranceRate, EMPTY_LOADOUT, LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, THROWABLE_IDS, THROWABLE_ITEMS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterTraitValue, characterWeaponBonus, fmtMoney, getCharacter, talentEffects, lootShotDamage, weaponCategory, weaponCritical, weaponItem, weaponPassive, weaponProjectile,
-  AIRMAIL, INTERACT_REDS, BOSS_SIGNATURE_COLORS, QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef, type WeaponHitEffects,
+  AIRMAIL, INTERACT_REDS, BOSS_SIGNATURE_COLORS, vampAmmoHeal, QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef, type WeaponHitEffects,
 } from './data';
 import { Drill, START_LINE, PARK_LINE } from './training';
 import { weaponMastery, type WeaponMasteries } from './data';
@@ -1424,6 +1424,17 @@ export class Game {
   private enterVehicle(v: Vehicle) {
     const p = this.player;
     this.activeVehicle = v;
+    if (this.talents.vehicleHp > 0 && !(v as Vehicle & { _hpBoosted?: boolean })._hpBoosted) {
+      (v as Vehicle & { _hpBoosted?: boolean })._hpBoosted = true;
+      const scale = 1 + this.talents.vehicleHp;
+      v.maxHp = Math.round(v.maxHp * scale);
+      v.hp = Math.min(v.maxHp, Math.round(v.hp * scale));
+    }
+    if (this.perkReady('pilot_airdrop', 15)) {
+      v.hp = Math.min(v.maxHp, v.hp + Math.round(v.maxHp * 0.25));
+      for (const w of p.weapons) if (w) { w.ammo = w.def.mag; w.reloadT = 0; }
+      this.msg('急速整备 · 载具修复 +25% · 弹匣已满', '#9ce6ff');
+    }
     // A training-only loan stays in the truck if the player traded away their pistol.
     if (this.training && !this.drivingSidearm) this.trainingLoan = this.makeWeapon('pistol');
     this.nearVehicle = null;
@@ -2974,6 +2985,12 @@ export class Game {
     const sourceCount = source ? (this.sourceKills.get(source) ?? 0) + 1 : 0;
     if (source && this.mode !== 'demo' && !this.endSent) this.sourceKills.set(source, sourceCount);
     e.dead = true;
+    const vamp = vampAmmoHeal(this.upgrades.vampAmmo);
+    if (vamp > 0 && !this.player.dead) {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + vamp);
+      const cw = this.player.weapons[this.player.cur];
+      if (cw && cw.ammo < cw.def.mag) cw.ammo = Math.min(cw.def.mag, cw.ammo + Math.max(1, Math.round(cw.def.mag * 0.08)));
+    }
     e.teddyPounce=undefined; e.teddyParade=undefined; e.heatWave=undefined;
     e.link = undefined; e.linkTrail = undefined;
     if (this.mode === 'raid' && !this.training && !this.ended && isDialogueBoss(e.type))
