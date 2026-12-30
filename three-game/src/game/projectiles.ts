@@ -39,6 +39,6 @@ export function projectileFrame(b: ProjectileVisual, zoom: number) {
   const profile = PROJECTILES[b.shape];
   const size = Math.min(1.5, Math.max(.85, b.w / 2.6, .96 / Math.max(.5, zoom))) * (b.crit ? 1.28 : 1);
   const trail = b.ox === undefined || b.oy === undefined ? 0
-    : Math.min(Math.hypot(b.x - b.ox, b.y - b.oy), Math.hypot(b.vx, b.vy) * .036, b.crit ? 56 : 40);
+    : Math.min(Math.hypot(b.x - b.ox, b.y - b.oy), Math.hypot(b.vx, b.vy) * .016, b.crit ? 22 : 15);
   return { angle: Math.atan2(b.vy, b.vx), length: profile.length * size, width: profile.width * size, trail };
 }

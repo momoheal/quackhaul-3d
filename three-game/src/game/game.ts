@@ -39,7 +39,7 @@ import {
   ARMORS, LASER_WEAPONS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
   BOSS_CRIT_CAP, BOSS_STATUS_MULT, BURN_COLOR, LOOT_DAMAGE_CAP, RAD_COLOR, RAD_SHOT_MULT, WEAPON_HIT_EFFECTS,
   NO_UPGRADES, breakRushBonus, fieldAidHealth, insuranceRate, EMPTY_LOADOUT, LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, THROWABLE_IDS, THROWABLE_ITEMS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterTraitValue, characterWeaponBonus, fmtMoney, getCharacter, talentEffects, lootShotDamage, weaponCategory, weaponCritical, weaponItem, weaponPassive, weaponProjectile,
-  AIRMAIL, INTERACT_REDS, BOSS_SIGNATURE_COLORS, vampAmmoHeal, QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef, type WeaponHitEffects,
+  AIRMAIL, INTERACT_REDS, BOSS_SIGNATURE_COLORS, vampAmmoHeal, critEdgeRate, critEdgeMult, scavengerBonus, QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef, type WeaponHitEffects,
 } from './data';
 import { Drill, START_LINE, PARK_LINE } from './training';
 import { weaponMastery, type WeaponMasteries } from './data';
@@ -264,6 +264,7 @@ export class Game {
   containers: Container[] = [];
   grenades: Grenade[] = [];
   smokes: Smoke[] = [];
+  flashBursts: { x: number; y: number; r: number; born: number }[] = [];
   fires: FireZone[] = [];
   lights: Light[] = [];
   decals: Decal[] = [];
@@ -479,7 +480,7 @@ export class Game {
     this.perkCooldowns.clear();
     this.extraCaches = new WeakSet();
     this.breakRushUntil = 0;
-    this.rabbitShotUntil = -1;
+    this.rabbitShotUntil = -1; this.tacticalUntil = 0; this.ghostStepUntil = 0; this.pilotOverdriveUntil = 0;
     this.fieldAidSpent = false;
     this.squad = undefined;
     this.rescueBuddy = null;
@@ -606,6 +607,7 @@ export class Game {
   private extraCaches = new WeakSet<Container>();
   private breakRushUntil = 0;
   private rabbitShotUntil = -1;
+  private tacticalUntil = 0; private ghostStepUntil = 0; private pilotOverdriveUntil = 0;
   private fieldAidSpent = false;
 
   private perkReady(perk: string, cooldown: number) {
@@ -621,6 +623,13 @@ export class Game {
       this.msg('布影突围', '#e7e9d1');
     }
     if (this.perks.has('rabbit_buckshot')) this.rabbitShotUntil = this.t + 2;
+    if (this.perks.has('scout_ghoststep')) { this.ghostStepUntil = this.t + 3; this.msg('无影疾步 · 移速 +25%', '#a2f5ff'); }
+    if (this.perkReady('rabbit_afterimage', 6)) {
+      if (p.armorMax > 0) p.armor = Math.min(p.armorMax, p.armor + 8);
+      const cw = p.weapons[p.cur];
+      if (cw && cw.ammo < cw.def.mag) cw.ammo = Math.min(cw.def.mag, cw.ammo + Math.max(1, Math.round(cw.def.mag * 0.3)));
+      this.msg('残影回充 · +8 护甲 · 补充弹匣', '#ffd6f0');
+    }
     if (p.armor <= 0 || !this.perks.has('tank_shove')) return;
     for (const e of this.enemies) {
       const dx=e.x-p.x, dy=e.y-p.y, d=Math.hypot(dx,dy);
@@ -666,7 +675,7 @@ export class Game {
   }
 
   searchDuration(container: Container, rarity: ItemDef['rarity']) {
-    const speed = 1 + this.talents.lootSpeed + (container.body ? 0 : characterTraitValue(this.player.character, 'lootSpeed'));
+    const speed = 1 + this.talents.lootSpeed + scavengerBonus(this.upgrades.scavenger) + (container.body ? 0 : characterTraitValue(this.player.character, 'lootSpeed'));
     return SEARCH_TIME[rarity] * (container.body ? .8 : 1) / speed;
   }
 
@@ -2138,6 +2147,8 @@ export class Game {
       if (Math.random() < 0.6) this.puff(p.x - p.rollDx * 10, p.y - p.rollDy * 10 + 6, 1, 'rgba(214,196,160,0.45)', 6, 30, 0.4);
     } else {
       let speed = characterMoveSpeed(p.character) * p.speedMul;
+      if (this.t < this.tacticalUntil) speed *= 1.12;
+      if (this.t < this.ghostStepUntil) speed *= 1.25;
       if (p.hp <= p.maxHp * 0.35) speed *= 1 + characterTraitValue(p.character, 'lowHealthMoveSpeed');
       if (p.healT > 0) speed *= 0.5;
       if (p.chillT > 0) speed *= 0.62;
@@ -2620,7 +2631,10 @@ export class Game {
     const full = w.ammo === d.mag;
     w.ammo--;
     if (this.training && this.tutorialStage === Drill.Sidearm && vehicle && w === this.drivingSidearm) this.tutorialCarShot = true;
-    const rateBonus = this.t < this.breakRushUntil ? breakRushBonus(this.upgrades.breakRush) : 0;
+    const rateBonus = (this.t < this.breakRushUntil ? breakRushBonus(this.upgrades.breakRush) : 0)
+      + (this.t < this.tacticalUntil ? 0.25 : 0)
+      + (this.perks.has('chick_frenzy') && p.hp < p.maxHp * 0.6 ? Math.floor((p.maxHp - p.hp) / Math.max(1, p.maxHp * 0.1)) * 0.06 : 0)
+      + (vehicle && this.t < this.pilotOverdriveUntil ? 0.3 : 0);
     w.cd = 1 / (d.rate * (1 + rateBonus));
     const category = weaponCategory(d.id);
     let talentHit: Bullet['talentHit'];
@@ -2637,7 +2651,9 @@ export class Game {
     const passive = weaponPassive(d.id);
     const bonus = characterWeaponBonus(p.character, d.id);
     const shape = weaponProjectile(d.id);
-    const { rate: critRate, mult: critMul } = weaponCritical(passive);
+    const baseCrit = weaponCritical(passive);
+    const critRate = Math.min(0.88, baseCrit.rate + (d.critRateBonus ?? 0) + (full ? d.fullMagCrit ?? 0 : 0) + this.talents.crit + critEdgeRate(this.upgrades.critEdge));
+    const critMul = baseCrit.mult + (d.critMultBonus ?? 0) + critEdgeMult(this.upgrades.critEdge);
     const warmup = d.warmup;
     if (warmup) {
       const continuous = this.t - (w.lastShot ?? -Infinity) <= 1.8 / d.rate;
@@ -2646,10 +2662,14 @@ export class Game {
     }
     const reloadBonus = w.firstShotAfterReload ? characterTraitValue(p.character, 'firstShotDamage') : 0;
     w.firstShotAfterReload = false;
-    const damageScale = bonus.damage * (1 + this.talents.damage) * (1 + reloadBonus);
+    const juggernautDmg = this.perks.has('tank_juggernaut') && p.armorMax > 0 && p.armor >= p.armorMax * 0.5 ? 0.15 : 0;
+    const hoarderDmg = this.perks.has('hamster_hoarder') ? Math.min(0.18, Math.floor(p.backpack.length / 4) * 0.03) : 0;
+    const frenzyDmg = this.perks.has('chick_frenzy') && p.hp < p.maxHp * 0.6 ? Math.floor((p.maxHp - p.hp) / Math.max(1, p.maxHp * 0.1)) * 0.05 : 0;
+    const vehFire = vehicle ? this.talents.vehicleFire + (this.t < this.pilotOverdriveUntil ? 0.2 : 0) : 0;
+    const damageScale = bonus.damage * (1 + this.talents.damage + juggernautDmg + hoarderDmg + frenzyDmg + vehFire) * (1 + reloadBonus);
     const baseDamage = cargo ? lootShotDamage(cargo.value, damageScale * d.dmg / WEAPONS[d.id].dmg) : (d.dmg + (w.warmup ?? 0) / d.pellets) * damageScale;
     const moving = vehicle ? VEHICLES[vehicle.kind].speed * vehicle.throttle > 60 : Math.hypot(p.vx, p.vy) > 60;
-    const spread = (d.spread * (moving ? 1.3 : 1) + p.bloom) * (1 - weaponMastery(d.id, this.weaponMasteries).spread);
+    const spread = (d.spread * (moving ? 1 + 0.3 * (d.moveSpreadScale ?? 1) : 1) + p.bloom) * (1 - weaponMastery(d.id, this.weaponMasteries).spread);
     if (d.pellets === 1) p.bloom = Math.min(p.bloom + d.spread * 0.22, d.spread * 1.6);
     const ca = Math.cos(p.aim), sa = Math.sin(p.aim);
     const F = vehicle ? VEHICLES[vehicle.kind].radius * .72 : p.r * 0.6 + d.len + 4;
@@ -2672,8 +2692,9 @@ export class Game {
         cargo, color: isToy(d.id) ? TOYS[d.id].color : cargo && RARITY_COLORS[cargo.rarity],
         chill: CHILL_WEAPONS.has(d.id), effects: WEAPON_HIT_EFFECTS[d.id], explosive: EXPLOSIVE_WEAPONS.has(d.id),
         bossCritCap: passive === 'sniper' || passive === 'marksman',
-        blastR: d.blast ? d.blast.radius * bonus.blastRadius : undefined, blastDmg: d.blast ? d.blast.dmg * damageScale * (crit ? critMul : 1) : undefined,
-        antiArmor: d.antiArmor, talentWeapon:d.id, talentHit,
+        blastR: d.blast ? d.blast.radius * bonus.blastRadius : d.impactBlast?.radius,
+        blastDmg: d.blast ? d.blast.dmg * damageScale * (crit ? critMul : 1) : d.impactBlast ? d.impactBlast.dmg * damageScale : undefined,
+        antiArmor: d.antiArmor, talentWeapon:d.id, talentHit: talentHit ?? (d.hitStun ? 'stop' : undefined),
         shotgun: passive === 'shotgun', closeDamage: bonus.closeDamage, suppress: passive === 'mg', combo: d.combo,
       });
     }
@@ -2693,7 +2714,7 @@ export class Game {
     if (sm) { sm.grow = 18; sm.drag = 3; }
     this.sfx.play(d.sound);
     const noiseReduction = characterTraitValue(p.character, 'gunshotNoiseReduction');
-    this.makeNoise(p.x, p.y, d.noise * (1 - noiseReduction));
+    this.makeNoise(p.x, p.y, d.noise * (1 - noiseReduction) * (d.noiseScale ?? 1));
   }
 
   private makeNoise(x: number, y: number, radius: number) {
@@ -2985,6 +3006,16 @@ export class Game {
     const sourceCount = source ? (this.sourceKills.get(source) ?? 0) + 1 : 0;
     if (source && this.mode !== 'demo' && !this.endSent) this.sourceKills.set(source, sourceCount);
     e.dead = true;
+    if (this.perks.has('duck_tactical')) this.tacticalUntil = this.t + 3;
+    if (this.activeVehicle && this.perks.has('pilot_overdrive')) this.pilotOverdriveUntil = this.t + 4;
+    if (this.perks.has('gull_seawind') && Math.hypot(e.x - this.player.x, e.y - this.player.y) >= 350 && this.perkReady('gull_seawind', 5) && this.player.armorMax > 0) {
+      this.player.armor = Math.min(this.player.armorMax, this.player.armor + 12);
+      this.text(this.player.x, this.player.y - 34, '海风护盾 +12', '#9ce6ff', 14);
+    }
+    const activeW = this.player.weapons[this.player.cur];
+    if (activeW?.def.killAmmoRefill && activeW.ammo < activeW.def.mag) {
+      activeW.ammo = Math.min(activeW.def.mag, activeW.ammo + activeW.def.killAmmoRefill);
+    }
     const vamp = vampAmmoHeal(this.upgrades.vampAmmo);
     if (vamp > 0 && !this.player.dead) {
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + vamp);
@@ -5275,16 +5306,19 @@ export class Game {
         break;
       case 'smoke': {
         this.smokes.push({ x: g.x, y: g.y, r: def.radius, t: 0, dur: 9, pulse: Math.random() * 6 });
-        for (let i = 0; i < 18; i++) {
-          const a = Math.random() * TAU, d = Math.random() * def.radius * 0.6;
-          const q = this.P(P_SMOKE, g.x + Math.cos(a) * d, g.y + Math.sin(a) * d, rand(-25, 25), rand(-25, 25), rand(0.6, 1.6), rand(18, 34), 'rgba(188,199,204,0.36)');
-          if (q) q.grow = 42;
+        const sr = this.P(P_RING, g.x, g.y, 0, 0, 0.48, 22, '#dce7ec'); if (sr) sr.grow = def.radius * 1.45;
+        for (let i = 0; i < 34; i++) {
+          const a = Math.random() * TAU, sp = rand(45, 160), d = Math.random() * def.radius * 0.35;
+          const q = this.P(P_SMOKE, g.x + Math.cos(a) * d, g.y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.9, 2.2), rand(22, 42), i % 3 ? 'rgba(210,222,228,0.52)' : 'rgba(170,185,194,0.44)');
+          if (q) { q.grow = 52; q.drag = 3.2; q.vz = rand(28, 70); }
         }
         this.text(g.x, g.y - 34, '烟雾展开！', def.color, 18, true);
         this.sfx.play('throw', g.x, g.y, 0.6);
         break;
       }
       case 'flash': {
+        if (this.flashBursts.length >= 4) this.flashBursts.shift();
+        this.flashBursts.push({ x: g.x, y: g.y, r: def.radius, born: this.t });
         let hits = 0;
         for (const e of this.enemies) {
           if (e.dead) continue;
@@ -5298,15 +5332,29 @@ export class Game {
             if (q) q.vr = 5;
           }
         }
-        this.lights.push({ x: g.x, y: g.y, r: def.radius * 2.4, color: '#fffbe0', life: 0.35, max: 0.35 });
+        this.lights.push({ x: g.x, y: g.y, r: def.radius * 2.6, color: '#fffbe0', life: 0.42, max: 0.42 });
+        const fr1 = this.P(P_RING, g.x, g.y, 0, 0, 0.32, 18, '#ffffff'); if (fr1) fr1.grow = def.radius * 2.1;
+        const fr2 = this.P(P_RING, g.x, g.y, 0, 0, 0.44, 12, '#ffe985'); if (fr2) fr2.grow = def.radius * 1.6;
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * TAU + rand(-0.1, 0.1), sp = rand(180, 420);
+          const q = this.P(i % 2 ? P_SPARK : P_STAR, g.x, g.y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.28, 0.58), rand(3.5, 6.5), i % 3 ? '#ffffff' : '#ffe878');
+          if (q) { q.drag = 4.2; q.vr = rand(-8, 8); }
+        }
         this.msg(hits ? `闪光命中 ${hits} 个目标，目眩 2.6 秒` : '闪光弹未命中目标', def.color);
         this.sfx.play('explosion', g.x, g.y, 0.45);
         break;
       }
       case 'fire': {
         this.fires.push({ x: g.x, y: g.y, r: def.radius, t: 0, dur: 6, tick: 0, throwable: g });
+        const fir = this.P(P_RING, g.x, g.y, 0, 0, 0.42, 20, '#ff8833'); if (fir) fir.grow = def.radius * 1.6;
+        for (let i = 0; i < 30; i++) {
+          const a = Math.random() * TAU, sp = rand(65, 220);
+          const q = this.P(i % 4 === 0 ? P_SMOKE : i % 3 === 0 ? P_SPARK : P_FIRE, g.x, g.y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.42, 0.95), rand(10, 24), i % 3 === 0 ? '#ffe066' : i % 2 ? '#ff6a22' : '#d9381e');
+          if (q) { q.drag = 3.5; q.vz = rand(40, 130); q.grow = i % 4 === 0 ? 34 : -10; }
+        }
+        this.lights.push({ x: g.x, y: g.y, r: def.radius * 2.0, color: '#ff7a29', life: 0.45, max: 0.45 });
         this.msg('燃烧区域形成，靠近会被灼烧', def.color);
-        this.sfx.play('explosion', g.x, g.y, 0.35);
+        this.sfx.play('explosion', g.x, g.y, 0.45);
         break;
       }
     }
