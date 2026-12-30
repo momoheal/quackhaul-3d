@@ -1,0 +1,10 @@
+﻿node_modules/
+three-game/node_modules/
+three-game/dist/
+three-game/dist-portal/
+three-game/dist-en/
+three-game/dist-taptap-h5/
+three-game/.tmp/
+three-game/docs/
+*.local
+.DS_Store

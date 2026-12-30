@@ -1,0 +1,48 @@
+{
+  "license": "SIL Open Font License 1.1",
+  "extraction": "TypeScript literal/template/JSX text, excluding comments",
+  "requested_characters": 1520,
+  "fonts": [
+    {
+      "family": "DuckOps Numbers",
+      "upstream_family": "Rajdhani Bold",
+      "url": "https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/rajdhani/Rajdhani-Bold.ttf",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/rajdhani/OFL.txt",
+      "output": "duckops-numbers.woff2",
+      "weight": "700",
+      "source_sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
+      "sha256": "193357853c5ef6751d221676760a21623ec7464b75f4a64ce88e6e9ab115ee74",
+      "characters": 93,
+      "bytes": 7264,
+      "base64_bytes": 9688
+    },
+    {
+      "family": "DuckOps Display",
+      "upstream_family": "ZCOOL QingKe HuangYou",
+      "url": "https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf",
+      "license_url": "https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/zcoolqingkehuangyou/OFL.txt",
+      "output": "duckops-display.woff2",
+      "weight": "400",
+      "source_sha256": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136",
+      "sha256": "113aa33a470fcb446faeee8be9e33c982e7a5c0e8e8fc80c9eeab195b926403c",
+      "characters": 1404,
+      "bytes": 204936,
+      "base64_bytes": 273248
+    },
+    {
+      "family": "DuckOps Text SC",
+      "upstream_family": "Source Han Sans CN Regular",
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/SubsetOTF/CN/SourceHanSansCN-Regular.otf",
+      "license_url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/LICENSE.txt",
+      "output": "duckops-text-sc.woff2",
+      "weight": "400",
+      "source_sha256": "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4",
+      "sha256": "628a04159846d8c230f41bbb2494692afd2916a0974eac5a325642b3843867b1",
+      "characters": 131,
+      "bytes": 13784,
+      "base64_bytes": 18380
+    }
+  ],
+  "total_bytes": 225984,
+  "total_base64_bytes": 301316
+}

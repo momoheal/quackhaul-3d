@@ -1,0 +1,18 @@
+export const animalPortraits = {
+  blackSail: new URL('../assets/plush-avatar-blackSail.webp', import.meta.url).href,
+  harvest:new URL('../assets/plush-avatar-harvest-wool.webp',import.meta.url).href,
+  goose: new URL('../assets/plush-avatar-goose.webp', import.meta.url).href,
+  harborBoss: new URL('../assets/plush-avatar-harborBoss.webp', import.meta.url).href,
+  foundryBoss: new URL('../assets/plush-avatar-foundryBoss.webp', import.meta.url).href,
+  broodQueen: new URL('../assets/plush-avatar-broodQueen.webp', import.meta.url).href,
+  frostMarshal: new URL('../assets/plush-avatar-frostMarshal.webp', import.meta.url).href,
+  ironGuard: new URL('../assets/plush-avatar-ironGuard.webp', import.meta.url).href,
+  duckKing: new URL('../assets/plush-avatar-duckKing.webp', import.meta.url).href,
+  flameAce: new URL('../assets/plush-avatar-flameAce.webp', import.meta.url).href,
+  radarWarden: new URL('../assets/plush-avatar-radarWarden.webp', import.meta.url).href,
+  pharaohFalcon: new URL('../assets/plush-avatar-pharaohFalcon.webp', import.meta.url).href,
+  cookieCat: new URL('../assets/plush-avatar-cookieCat.webp', import.meta.url).href,
+  teddyBear: new URL('../assets/plush-avatar-teddyBear.webp', import.meta.url).href,
+  svdSharpshooter: new URL('../assets/animals/combat-svdSharpshooter.webp', import.meta.url).href,
+  smokeRunner: new URL('../assets/animals/combat-smokeRunner.webp', import.meta.url).href,
+};
