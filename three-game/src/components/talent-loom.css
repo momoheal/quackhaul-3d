@@ -243,6 +243,8 @@
   width:100%;
   height:100%;
   border-radius:50%;
+  background-image:url('../assets/talent-patches.webp');
+  background-repeat:no-repeat;
   pointer-events:none;
   box-shadow:inset 0 1px 2px #fff5dca6,inset 0 -2px 2px #69361942;
 }
@@ -255,10 +257,14 @@
   border-color:#90b5a3;
   box-shadow:0 3px 0 #496e60,0 5px 6px #112a239c;
 }
-.plush-ui .loom-node[data-state="locked"] .loom-emblem { filter:saturate(.38); opacity:.74; }
+.plush-ui .loom-node[data-state="locked"] .loom-emblem { filter:saturate(.65); opacity:.85; }
 .plush-ui .loom-node[data-state="lit"] .loom-disc {
   border-color:#bce79b;
   box-shadow:0 0 0 2px #2a875e,0 4px 0 #195240,0 6px 8px #122a25a6;
+}
+.plush-ui .loom-emblem.loom-extension {
+  background-image:url('../assets/talent-extensions.webp');
+  background-size:500% 500%;
 }
 .plush-ui .loom-stitch {
   display:grid;
@@ -566,4 +572,23 @@
   :lang(en) .plush-ui .loom-detail {font-size:12px;line-height:1.18}
   :lang(en) .plush-ui .loom-caption {width:clamp(58px,11vw,80px);font-size:10.5px;overflow-wrap:normal}
   :lang(en) .plush-ui .loom-root b {font-size:10.5px}
+}
+
+/* Keep all three ranks rows visible on shallow boards. */
+@media (max-height:650px), (max-width:665px) {
+  .plush-ui .loom-shared { padding:8px; gap:5px; }
+  .plush-ui .loom-shared button {
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-rows:auto auto auto;
+    padding:4px 6px;
+    gap:4px 6px;
+    font-size:clamp(11px,1.65vw,15px);
+    line-height:1.1;
+  }
+  .plush-ui .loom-shared .loom-disc {
+    grid-row:1 / 4;
+    --loom-disc:clamp(32px,5.6vw,54px);
+  }
+  .plush-ui .loom-shared .loom-ranks { width:90%; gap:2px; }
+  .plush-ui .loom-shared .loom-ranks i { height:5px; }
 }
